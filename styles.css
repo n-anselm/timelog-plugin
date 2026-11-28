@@ -99,6 +99,7 @@
 }
 
 .timeline-search-wrapper {
+	position: relative;
 	display: flex;
 	align-items: center;
 }
@@ -108,16 +109,56 @@
 	color: var(--text-normal);
 	border: 1px solid var(--background-modifier-border);
 	border-radius: 4px;
-	padding: 4px 8px;
+	padding: 4px 24px 4px 8px;
 	font-size: 12.5px;
 	width: 145px;
 	transition: border-color 0.15s ease, width 0.15s ease;
+}
+
+.timeline-search-input::-webkit-search-cancel-button,
+.timeline-search-input::-webkit-search-decoration {
+	-webkit-appearance: none;
+	appearance: none;
+	display: none;
 }
 
 .timeline-search-input:focus {
 	border-color: var(--interactive-accent);
 	width: 185px;
 	outline: none;
+}
+
+.timeline-search-clear {
+	position: absolute;
+	right: 4px;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 18px;
+	height: 18px;
+	padding: 0;
+	border: none;
+	border-radius: 50%;
+	background: transparent !important;
+	box-shadow: none !important;
+	color: var(--text-muted);
+	display: none;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+}
+
+.timeline-search-clear.is-visible {
+	display: inline-flex;
+}
+
+.timeline-search-clear:hover {
+	color: var(--text-normal);
+	background: var(--background-modifier-hover) !important;
+}
+
+.timeline-search-clear svg.svg-icon {
+	width: 13px;
+	height: 13px;
 }
 
 /* Category Filter Pills */

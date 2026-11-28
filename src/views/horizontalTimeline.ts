@@ -65,6 +65,7 @@ export class HorizontalTimelineView {
 	private lastMouseX: number = 0;
 	private lastMouseTime: number = 0;
 	private panVelocity: number = 0;
+	private wheelMomentumVx: number = 0;
 	private onWindowMouseUp: (() => void) | null = null;
 	private lastWheelZoomTime: number = 0;
 	private wheelZoomBurst: number = 0;
@@ -340,8 +341,25 @@ export class HorizontalTimelineView {
 			placeholder: "Filter events… (/)",
 		});
 		this.searchInputEl.value = this.searchQuery;
+		const clearSearchBtn = searchWrapper.createEl("button", {
+			cls: `timeline-search-clear ${this.searchQuery ? "is-visible" : ""}`,
+			title: "Clear search",
+		});
+		setIcon(clearSearchBtn, "x");
+		clearSearchBtn.onclick = (e: MouseEvent) => {
+			e.preventDefault();
+			e.stopPropagation();
+			this.searchQuery = "";
+			if (this.searchInputEl) {
+				this.searchInputEl.value = "";
+				this.searchInputEl.focus();
+			}
+			clearSearchBtn.removeClass("is-visible");
+			this.renderTrack();
+		};
 		this.searchInputEl.oninput = () => {
 			this.searchQuery = this.searchInputEl?.value || "";
+			clearSearchBtn.toggleClass("is-visible", this.searchQuery.length > 0);
 			this.renderTrack();
 		};
 		this.searchInputEl.onkeydown = (e: KeyboardEvent) => {
@@ -351,6 +369,7 @@ export class HorizontalTimelineView {
 				if (this.searchQuery) {
 					this.searchQuery = "";
 					if (this.searchInputEl) this.searchInputEl.value = "";
+					clearSearchBtn.removeClass("is-visible");
 					this.renderTrack();
 				}
 				this.containerEl.focus({ preventScroll: true });
@@ -1500,6 +1519,26 @@ export class HorizontalTimelineView {
 	}
 
 	private setupInteractionHandlers(scrollWrapper: HTMLElement) {
+		const startMomentumGlide = (initialVx: number) => {
+			if (this.animFrameId) {
+				cancelAnimationFrame(this.animFrameId);
+				this.animFrameId = null;
+			}
+			this.wheelMomentumVx = Math.max(-75, Math.min(75, initialVx));
+			const friction = 0.945;
+			const glide = () => {
+				if (Math.abs(this.wheelMomentumVx) < 0.2 || !this.scrollWrapperEl) {
+					this.wheelMomentumVx = 0;
+					this.animFrameId = null;
+					return;
+				}
+				this.scrollWrapperEl.scrollLeft += this.wheelMomentumVx;
+				this.wheelMomentumVx *= friction;
+				this.animFrameId = requestAnimationFrame(glide);
+			};
+			this.animFrameId = requestAnimationFrame(glide);
+		};
+
 		// Drag to Pan with "Heavy" Momentum Physics
 		scrollWrapper.onmousedown = (e) => {
 			this.containerEl.focus({ preventScroll: true });
@@ -1507,6 +1546,7 @@ export class HorizontalTimelineView {
 				cancelAnimationFrame(this.animFrameId);
 				this.animFrameId = null;
 			}
+			this.wheelMomentumVx = 0;
 			if (
 				(e.target as HTMLElement).closest(".timeline-event-item") ||
 				(e.target as HTMLElement).closest(".timeline-cluster-dot")
@@ -1533,21 +1573,9 @@ export class HorizontalTimelineView {
 				scrollWrapper.removeClass("is-dragging");
 
 				// Coast with satisfying "heavy" deceleration when released
-				if (Math.abs(this.panVelocity) > 0.05) {
-					let vx = this.panVelocity * 16;
-					vx = Math.max(-55, Math.min(55, vx));
-
-					const friction = 0.94;
-					const glide = () => {
-						if (Math.abs(vx) < 0.25 || !this.scrollWrapperEl) {
-							this.animFrameId = null;
-							return;
-						}
-						this.scrollWrapperEl.scrollLeft -= vx;
-						vx *= friction;
-						this.animFrameId = requestAnimationFrame(glide);
-					};
-					this.animFrameId = requestAnimationFrame(glide);
+				const idleTime = performance.now() - this.lastMouseTime;
+				if (idleTime < 120 && Math.abs(this.panVelocity) > 0.04) {
+					startMomentumGlide(-this.panVelocity * 20);
 				}
 			}
 		};
@@ -1566,10 +1594,10 @@ export class HorizontalTimelineView {
 			if (dt > 0) {
 				const dx = e.pageX - this.lastMouseX;
 				const currentV = dx / dt;
-				this.panVelocity = this.panVelocity * 0.4 + currentV * 0.6;
+				this.panVelocity = this.panVelocity * 0.35 + currentV * 0.65;
+				this.lastMouseX = e.pageX;
+				this.lastMouseTime = now;
 			}
-			this.lastMouseX = e.pageX;
-			this.lastMouseTime = now;
 
 			const x = e.pageX - scrollWrapper.offsetLeft;
 			const walk = (x - this.startX) * 1.3;
@@ -1599,17 +1627,21 @@ export class HorizontalTimelineView {
 			(e: WheelEvent) => {
 				e.preventDefault();
 
-				// If holding Shift -> move sideways (zoom-aware: slower when zoomed out for precision)
+				// If holding Shift -> move sideways with heavy momentum (zoom-aware: slower when zoomed out for precision)
 				if (e.shiftKey) {
 					const panScale = Math.max(0.1, Math.min(1.0, this.pixelsPerDay / 30));
-					scrollWrapper.scrollLeft += (e.deltaY || e.deltaX) * 1.4 * panScale;
+					const step = (e.deltaY || e.deltaX) * 0.9 * panScale;
+					scrollWrapper.scrollLeft += step * 0.45;
+					startMomentumGlide(this.wheelMomentumVx * 0.65 + step * 0.32);
 					return;
 				}
 
-				// If natural trackpad horizontal delta -> scroll sideways (zoom-aware)
+				// If natural trackpad horizontal delta -> scroll sideways with heavy momentum (zoom-aware)
 				if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 2) {
 					const panScale = Math.max(0.1, Math.min(1.0, this.pixelsPerDay / 30));
-					scrollWrapper.scrollLeft += e.deltaX * panScale;
+					const step = e.deltaX * panScale;
+					scrollWrapper.scrollLeft += step * 0.55;
+					startMomentumGlide(this.wheelMomentumVx * 0.55 + step * 0.25);
 					return;
 				}
 
