@@ -1,3 +1,5 @@
+![image](https://github.com/n-anselm/timelog-plugin/blob/main/assets/thumbnail.png)
+
 # Timelog — Obsidian Timeline Plugin
 
 A clean, responsive, and high-performance **Horizontal Timeline Plugin** for Obsidian (`v1.3.0`) that plots your notes and events along a single continuous axis.
