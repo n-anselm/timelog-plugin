@@ -6,6 +6,8 @@ A clean, responsive, and high-performance **Horizontal Timeline Plugin** for Obs
 
 > Full disclosure: this is a personal project created with AI (mostly OpenCode with Gemini 4 Argon). Use at your own risk.
 
+*TimeLog does not collect or send any data to anywhere, and only needs network access if the user wants to use icons from [Lucide](https://lucide.dev).*
+
 ---
 
 ## Features
@@ -39,6 +41,18 @@ A clean, responsive, and high-performance **Horizontal Timeline Plugin** for Obs
   - Built-in keyboard shortcuts (`Home` reset to default view, `0` / `Z` zoom to fit all events, `←` / `→` pan, `Shift + ←/→` or `PageUp/PageDown` jump `±1 Month`, `=` / `-` zoom, `L` cycle label mode, `/` focus search) — all customizable in Obsidian's **Settings → Hotkeys**.
 - **Embedded Markdown Codeblock**:
   Embed interactive timelines inside any note using ```` ```timeline ```` blocks (`folder`, `zoom`, `offset`, `labels`).
+
+---
+
+## Installation
+
+### Manual installation
+
+Create a `timelog` folder in `Vault/.obsidian/plugins/`. Download `main.js`, `manifest.json`, and `styles.css` from [Releases](https://github.com/n-anselm/timelog-plugin/releases) and place into the `timelog` folder. Go to Settings > Community plugins and refresh the list. Search for "Timelog" and enable the plugin.
+
+### Install via [BRAT](https://tfthacker.com/BRAT)
+
+Refer to BRAT's [quick start guide](https://tfthacker.com/brat-quick-guide).
 
 ---
 
